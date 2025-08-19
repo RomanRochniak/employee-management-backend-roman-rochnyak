@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Employee Analytics</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    body { font-family: system-ui, Arial, sans-serif; margin: 24px; background:#0b1020; color:#e8eefc; }
+    .grid { display:grid; gap:24px; grid-template-columns: repeat(auto-fit, minmax(360px,1fr)); }
+    .card { background:#131a2f; border:1px solid #223055; border-radius:16px; padding:20px; box-shadow: 0 10px 25px rgba(0,0,0,.25); }
+    h1 { margin: 0 0 16px; font-weight:700; letter-spacing:.3px; }
+    h2 { margin: 0 0 8px; font-weight:600; color:#b7c8ff; }
+    canvas { width:100% !important; height:360px !important; }
+    .note { opacity:.8; font-size:14px; margin-top:6px; }
+  </style>
+</head>
+<body>
+  <h1>Employee Analytics Dashboard</h1>
+  <div class="grid">
+    <div class="card">
+      <h2>Employees per Department</h2>
+      <canvas id="deptPie"></canvas>
+      <div class="note">Data source: /api/charts/employees-per-department/</div>
+    </div>
+    <div class="card">
+      <h2>Monthly Attendance (last 6 months)</h2>
+      <canvas id="attendanceBar"></canvas>
+      <div class="note">Data source: /api/charts/monthly-attendance/</div>
+    </div>
+  </div>
+
+  <script>
+    async function json(url) {
+      const r = await fetch(url);
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return r.json();
+    }
+
+    // Pie: employees per department
+    json("/api/charts/employees-per-department/").then(({labels, data}) => {
+      new Chart(document.getElementById("deptPie"), {
+        type: "pie",
+        data: {
+          labels,
+          datasets: [{ data }]
+        }
+      });
+    }).catch(console.error);
+
+    // Bar: monthly attendance
+    json("/api/charts/monthly-attendance/").then(({labels, series}) => {
+      new Chart(document.getElementById("attendanceBar"), {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [
+            { label: "Present", data: series.present },
+            { label: "Absent",  data: series.absent  },
+            { label: "Late",    data: series.late    },
+          ]
+        },
+        options: { responsive: true, scales: { y: { beginAtZero: true } } }
+      });
+    }).catch(console.error);
+  </script>
+</body>
+</html>
